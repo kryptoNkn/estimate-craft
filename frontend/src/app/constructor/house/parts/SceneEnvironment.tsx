@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
+import * as THREE from 'three';
 import { Sky, Clouds, Cloud } from '@react-three/drei';
 
 interface SceneEnvironmentProps {
@@ -10,32 +11,14 @@ interface SceneEnvironmentProps {
   drivewayX?: number;
 }
 
-/** Валуны в ландшафте — как на референсе */
-const ROCKS: Array<{ position: [number, number]; scale: number; rot: number }> = [
-  { position: [-9.8, 6.2], scale: 0.9, rot: 0.6 },
-  { position: [-11.2, 3.4], scale: 0.62, rot: 2.1 },
-  { position: [9.6, 7.8], scale: 0.75, rot: 1.2 },
-  { position: [11.4, 4.6], scale: 0.5, rot: 0.3 },
-  { position: [-7.6, 9.4], scale: 0.55, rot: 2.6 },
-  { position: [7.2, 10.6], scale: 0.42, rot: 1.7 },
-  { position: [-13.4, -2.2], scale: 1.05, rot: 0.9 },
-];
-
+/** Крона по краю участка — дом остаётся в кадре, деревья только обрамляют */
 const TREES: Array<{ position: [number, number]; scale: number; kind: 'conifer' | 'broadleaf' }> = [
-  { position: [-13, -6], scale: 1.25, kind: 'conifer' },
-  { position: [-15.5, 3], scale: 1.0, kind: 'broadleaf' },
-  { position: [13.5, -8], scale: 1.15, kind: 'broadleaf' },
-  { position: [16, 2.5], scale: 0.9, kind: 'conifer' },
-  { position: [-9, -14], scale: 1.05, kind: 'broadleaf' },
-  { position: [8, -15], scale: 1.2, kind: 'conifer' },
-];
-
-const SHRUBS: Array<[number, number, number]> = [
-  [-8.6, 7.4, 0.55],
-  [-7.4, 7.9, 0.42],
-  [9.4, 7.6, 0.5],
-  [10.6, 7.2, 0.38],
-  [-10.2, 4.5, 0.46],
+  { position: [-16.5, -5], scale: 1.15, kind: 'broadleaf' },
+  { position: [16, -7], scale: 1.05, kind: 'broadleaf' },
+  { position: [-14.5, 9], scale: 0.95, kind: 'conifer' },
+  { position: [15.5, 8], scale: 1.1, kind: 'conifer' },
+  { position: [-5.5, -17], scale: 0.9, kind: 'broadleaf' },
+  { position: [8, -16.5], scale: 1, kind: 'conifer' },
 ];
 
 export function SceneEnvironment({
@@ -87,43 +70,60 @@ export function SceneEnvironment({
         />
       ))}
 
-      {SHRUBS.map(([x, z, size], index) => (
-        <mesh key={index} position={[x, size * 0.7, z]} castShadow receiveShadow>
-          <sphereGeometry args={[size, 10, 8]} />
-          <meshStandardMaterial color="#3f6212" roughness={0.95} flatShading />
-        </mesh>
-      ))}
-
-      {ROCKS.map((rock, index) => (
-        <mesh
-          key={index}
-          position={[rock.position[0], rock.scale * 0.42, rock.position[1]]}
-          rotation={[rock.rot * 0.3, rock.rot, rock.rot * 0.2]}
-          scale={[rock.scale, rock.scale * 0.68, rock.scale * 0.85]}
-          castShadow
-          receiveShadow
-        >
-          <dodecahedronGeometry args={[1, 0]} />
-          <meshStandardMaterial color="#6f6b66" roughness={0.94} flatShading />
-        </mesh>
-      ))}
     </>
   );
 }
 
+function useLawnMaterial() {
+  return useMemo(() => {
+    if (typeof document === 'undefined') {
+      return new THREE.MeshStandardMaterial({ color: '#6a7a52', roughness: 1 });
+    }
+
+    const size = 512;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      return new THREE.MeshStandardMaterial({ color: '#6a7a52', roughness: 1 });
+    }
+
+    ctx.fillStyle = '#667552';
+    ctx.fillRect(0, 0, size, size);
+    for (let i = 0; i < 9000; i += 1) {
+      const x = Math.random() * size;
+      const y = Math.random() * size;
+      const tone = 78 + Math.floor(Math.random() * 46);
+      ctx.fillStyle = `rgba(${tone - 18}, ${tone}, ${tone - 36}, 0.55)`;
+      ctx.fillRect(x, y, 2, 4);
+    }
+
+    const map = new THREE.CanvasTexture(canvas);
+    map.wrapS = THREE.RepeatWrapping;
+    map.wrapT = THREE.RepeatWrapping;
+    map.repeat.set(16, 16);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.anisotropy = 8;
+
+    return new THREE.MeshStandardMaterial({ map, roughness: 1, metalness: 0 });
+  }, []);
+}
+
 function Ground({ plotRadius, drivewayX }: { plotRadius: number; drivewayX: number }) {
+  const lawn = useLawnMaterial();
+
   return (
     <group>
       {/* Газон участка */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow material={lawn}>
         <circleGeometry args={[plotRadius, 72]} />
-        <meshStandardMaterial color="#4d7c0f" roughness={0.98} metalness={0} />
       </mesh>
 
       {/* Тёмный подлесок по краю участка */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
         <ringGeometry args={[plotRadius - 5, plotRadius + 12, 72]} />
-        <meshStandardMaterial color="#365314" roughness={0.98} />
+        <meshStandardMaterial color="#3a4634" roughness={1} />
       </mesh>
 
       {/* Отмостка вокруг дома */}
@@ -175,47 +175,48 @@ function Tree({
   scale: number;
   kind: 'conifer' | 'broadleaf';
 }) {
-  const foliage = useMemo(() => {
-    if (kind === 'conifer') {
-      return [
-        { y: 3.0, radius: 1.5, height: 2.6 },
-        { y: 4.4, radius: 1.15, height: 2.2 },
-        { y: 5.6, radius: 0.8, height: 1.8 },
-      ];
-    }
-    return [
-      { y: 3.4, radius: 1.9, height: 0 },
-      { y: 4.5, radius: 1.45, height: 0 },
-      { y: 3.9, radius: 1.3, height: 0 },
-    ];
-  }, [kind]);
+  const broadleaf = [
+    { position: [0, 3.2, 0] as const, radius: 1.4, color: '#3d5636' },
+    { position: [0.8, 3.5, 0.25] as const, radius: 1.02, color: '#4a6540' },
+    { position: [-0.72, 3.4, -0.18] as const, radius: 0.98, color: '#31462c' },
+    { position: [0.08, 4.35, -0.32] as const, radius: 0.88, color: '#536e48' },
+  ];
 
   return (
     <group position={position} scale={scale}>
-      <mesh position={[0, 1.5, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.16, 0.26, 3, 8]} />
-        <meshStandardMaterial color="#57402c" roughness={0.95} />
+      <mesh position={[0, 1.35, 0]} castShadow>
+        <cylinderGeometry args={[0.11, 0.2, 2.7, 8]} />
+        <meshStandardMaterial color="#5a4638" roughness={0.92} />
       </mesh>
 
-      {foliage.map((blob, index) => (
-        <mesh
-          key={index}
-          position={[index === 2 ? 0.6 : 0, blob.y, index === 2 ? -0.4 : 0]}
-          castShadow
-          receiveShadow
-        >
-          {kind === 'conifer' ? (
-            <coneGeometry args={[blob.radius, blob.height, 9]} />
-          ) : (
-            <icosahedronGeometry args={[blob.radius, 1]} />
-          )}
-          <meshStandardMaterial
-            color={kind === 'conifer' ? '#2f5115' : '#4a7c1a'}
-            roughness={0.96}
-            flatShading
-          />
-        </mesh>
-      ))}
+      {kind === 'conifer' ? (
+        <>
+          <mesh position={[0, 2.7, 0]} castShadow>
+            <coneGeometry args={[1.45, 2.2, 16]} />
+            <meshStandardMaterial color="#2d4630" roughness={0.9} />
+          </mesh>
+          <mesh position={[0, 3.85, 0]} castShadow>
+            <coneGeometry args={[1.1, 1.9, 16]} />
+            <meshStandardMaterial color="#36543a" roughness={0.9} />
+          </mesh>
+          <mesh position={[0, 4.85, 0]} castShadow>
+            <coneGeometry args={[0.7, 1.45, 16]} />
+            <meshStandardMaterial color="#426446" roughness={0.9} />
+          </mesh>
+        </>
+      ) : (
+        broadleaf.map((blob) => (
+          <mesh
+            key={`${blob.color}-${blob.radius}`}
+            position={[...blob.position]}
+            scale={[1.2, 0.72, 1.05]}
+            castShadow
+          >
+            <sphereGeometry args={[blob.radius, 18, 14]} />
+            <meshStandardMaterial color={blob.color} roughness={0.92} />
+          </mesh>
+        ))
+      )}
     </group>
   );
 }
@@ -223,13 +224,13 @@ function Tree({
 export function SceneLighting() {
   return (
     <>
-      <ambientLight intensity={0.32} />
-      <hemisphereLight args={['#cfe6ff', '#3f5b16', 0.5]} />
+      <ambientLight intensity={0.22} />
+      <hemisphereLight args={['#d5e4f5', '#4a5a38', 0.38]} />
       <directionalLight
         castShadow
         position={[18, 24, 12]}
-        intensity={2.1}
-        color="#fff6e6"
+        intensity={2.45}
+        color="#fff4e0"
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
         shadow-camera-far={70}

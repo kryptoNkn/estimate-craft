@@ -1,0 +1,60 @@
+$font-luxury-sans: var(--font-sans), -apple-system, BlinkMacSystemFont, sans-serif;
+
+.footer {
+  background: #050608;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.inner {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 48px;
+  display: flex;
+  justify-content: space-between;
+  gap: 32px;
+}
+
+.brand {
+  margin-bottom: 12px;
+  font-family: $font-luxury-sans;
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.28em;
+  color: #fff;
+}
+
+.note {
+  max-width: 420px;
+  font-family: $font-luxury-sans;
+  font-size: 0.85rem;
+  font-weight: 300;
+  line-height: 1.7;
+}
+
+.links {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-family: $font-luxury-sans;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+
+  a {
+    color: rgba(255, 255, 255, 0.72);
+    text-decoration: none;
+
+    &:hover {
+      color: #fff;
+    }
+  }
+}
+
+@media (max-width: 800px) {
+  .inner {
+    flex-direction: column;
+    padding: 32px 24px 48px;
+  }
+}

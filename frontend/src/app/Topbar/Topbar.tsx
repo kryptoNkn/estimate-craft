@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion } from 'framer-motion';
-import { Box, ChevronDown } from 'lucide-react';
+import { Box, ChevronDown, Menu, X } from 'lucide-react';
 import ProfilePopup from '../ProfilePopup/ProfilePopup';
 import { useAuth } from '@/context/AuthContext';
 import { displayName, formatRole, getInitials } from '@/lib/auth-storage';
@@ -13,6 +13,7 @@ import styles from './Topbar.module.scss';
 export default function Topbar(): React.JSX.Element {
   const { user, loading } = useAuth();
   const [isPopupOpen, setIsPopupOpen] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const pathname = usePathname();
 
@@ -26,7 +27,21 @@ export default function Topbar(): React.JSX.Element {
 
   useEffect(() => {
     setIsPopupOpen(false);
+    setIsMenuOpen(false);
   }, [pathname, user]);
+
+  useEffect(() => {
+    if (!isMenuOpen) {
+      return;
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isMenuOpen]);
 
   return (
     <header className={`${styles.topbarWrapper} ${isScrolled ? styles.scrolled : ''}`}>
@@ -64,6 +79,17 @@ export default function Topbar(): React.JSX.Element {
         </Link>
       </nav>
 
+      <div className={styles.rightCluster}>
+      <button
+        type="button"
+        className={styles.menuButton}
+        aria-expanded={isMenuOpen}
+        aria-label={isMenuOpen ? 'Закрыть меню' : 'Открыть меню'}
+        onClick={() => setIsMenuOpen((open) => !open)}
+      >
+        {isMenuOpen ? <X size={18} /> : <Menu size={18} />}
+      </button>
+
       <div className={styles.profileWrapper}>
         {!loading && user ? (
           <>
@@ -100,6 +126,16 @@ export default function Topbar(): React.JSX.Element {
           )
         )}
       </div>
+      </div>
+
+      {isMenuOpen && (
+        <nav className={styles.mobileNav} aria-label="Мобильная навигация">
+          <Link href="/" className={pathname === '/' ? styles.active : ''}>Главная</Link>
+          <Link href="/catalog" className={pathname === '/catalog' ? styles.active : ''}>Проекты</Link>
+          <Link href="/about" className={pathname === '/about' ? styles.active : ''}>О бюро</Link>
+          <Link href="/constructor">3D Конструктор</Link>
+        </nav>
+      )}
     </header>
   );
 }

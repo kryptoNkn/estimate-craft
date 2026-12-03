@@ -2,7 +2,7 @@
 
 /* Высококонтрастная редакционная парная типографика */
 $font-luxury-serif: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
-$font-luxury-sans: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+$font-luxury-sans: var(--font-sans), -apple-system, BlinkMacSystemFont, sans-serif;
 
 /* -------------------------------------------------------------
    ОСНОВНОЙ КОНТЕЙНЕР СТРАНИЦЫ
@@ -349,6 +349,8 @@ $font-luxury-sans: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
 
     .projectCard {
       position: relative;
+      color: inherit;
+      text-decoration: none;
       background: rgba(14, 16, 21, 0.6);
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 16px;
@@ -808,6 +810,31 @@ $font-luxury-sans: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
             transform: rotate(45deg);
           }
         }
+
+        &:disabled {
+          opacity: 0.6;
+          cursor: progress;
+          transform: none;
+        }
+      }
+    }
+
+    .consultError {
+      margin: -12px 0 0;
+      font-family: $font-luxury-sans;
+      font-size: 0.8rem;
+      line-height: 1.5;
+      color: #fca5a5;
+    }
+
+    .consultSuccess {
+      p {
+        margin: 0;
+        font-family: $font-luxury-sans;
+        font-size: 0.95rem;
+        font-weight: 300;
+        line-height: 1.7;
+        color: rgba(255, 255, 255, 0.72);
       }
     }
   }

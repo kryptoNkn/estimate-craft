@@ -33,7 +33,7 @@ const PLANS: Record<string, MassingVolume[]> = {
     },
     { kind: 'slab', offset: [-6.2, -0.14, 6.0], size: [6.8, 0.26, 4.2], tone: 'stone' },
     { kind: 'planter', offset: [-6.2, 0.02, 7.6], size: [3.4, 0.6, 1.2], tone: 'stone' },
-    { kind: 'screen', offset: [6.0, 0, 1.2], size: [0.18, H * 1.7, 6.4], tone: 'primary' },
+    { kind: 'screen', offset: [6.0, 0, 1.2], size: [0.18, H * 1.7, 6.4], tone: 'timber' },
   ],
 
   modern: [

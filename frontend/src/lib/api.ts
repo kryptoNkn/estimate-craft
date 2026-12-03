@@ -108,6 +108,7 @@ function shouldAttemptRefresh(path: string): boolean {
     '/api/v1/auth/change-password',
     '/api/v1/auth/forgot-password',
     '/api/v1/auth/reset-password',
+    '/api/v1/consultations',
   ].includes(path);
 }
 
@@ -284,6 +285,13 @@ export async function updateProject(
   return request<ProjectDetail>(`/api/v1/projects/${id}`, {
     method: 'PATCH',
     body: JSON.stringify({ title, config, version }),
+  });
+}
+
+export async function createConsultation(name: string, phone: string): Promise<{ id: string }> {
+  return request<{ id: string }>('/api/v1/consultations', {
+    method: 'POST',
+    body: JSON.stringify({ name, phone }),
   });
 }
 

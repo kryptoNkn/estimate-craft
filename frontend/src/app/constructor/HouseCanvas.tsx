@@ -130,7 +130,7 @@ export default function HouseCanvas({
           antialias: true,
           preserveDrawingBuffer: true,
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.15,
+          toneMappingExposure: 1.02,
         }}
         style={{ width: '100%', height: '100%', background: '#cfe4f7' }}
       >
@@ -139,7 +139,7 @@ export default function HouseCanvas({
         <SceneLighting />
 
         <Suspense fallback={null}>
-          <Environment preset="park" environmentIntensity={0.55} />
+          <Environment preset="park" environmentIntensity={0.9} />
           <SceneEnvironment drivewayX={hasGarage ? HOUSE_WIDTH / 2 : 0} />
         </Suspense>
 

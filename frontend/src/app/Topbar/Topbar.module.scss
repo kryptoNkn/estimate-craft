@@ -1,7 +1,7 @@
 @import '../../styles/variables.scss';
 
 /* Высококонтрастная редакционная типографика */
-$font-luxury-sans: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+$font-luxury-sans: var(--font-sans), -apple-system, BlinkMacSystemFont, sans-serif;
 $font-luxury-serif: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
 
 .topbarWrapper {
@@ -160,6 +160,29 @@ $font-luxury-serif: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
     }
   }
 
+  .rightCluster {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .menuButton {
+    display: none;
+    width: 40px;
+    height: 40px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.03);
+    color: #fff;
+    cursor: pointer;
+  }
+
+  .mobileNav {
+    display: none;
+  }
+
   .profileWrapper {
     position: relative;
   }
@@ -297,6 +320,41 @@ $font-luxury-serif: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
 
     .nav {
       display: none;
+    }
+
+    .menuButton {
+      display: inline-flex;
+    }
+
+    .mobileNav {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 12px 24px 20px;
+      background: rgba(5, 6, 8, 0.96);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(16px);
+
+      a {
+        padding: 14px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        color: rgba(255, 255, 255, 0.78);
+        font-family: $font-luxury-sans;
+        font-size: 0.78rem;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        text-decoration: none;
+
+        &.active,
+        &:hover {
+          color: #fff;
+        }
+      }
     }
   }
 }

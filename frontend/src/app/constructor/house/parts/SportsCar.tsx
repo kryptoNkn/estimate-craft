@@ -215,14 +215,14 @@ function YLight({
 interface SportsCarProps {
   position?: [number, number, number];
   rotationY?: number;
-  /** Verde Mantis по умолчанию */
+  /** Тёмный кузов, чтобы машина не перебивала дом */
   color?: string;
 }
 
 export function SportsCar({
   position = [0, 0, 0],
   rotationY = 0,
-  color = '#7cb518',
+  color = '#1c2428',
 }: SportsCarProps) {
   const bodyGeometry = useMemo(() => buildLoft(BODY_STATIONS), []);
   const cabinGeometry = useMemo(() => buildLoft(CABIN_STATIONS), []);

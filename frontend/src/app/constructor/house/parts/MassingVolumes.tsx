@@ -44,13 +44,17 @@ function toneTexture(tone: VolumeTone | undefined, palette: MassingPalette) {
 }
 
 const GLASS_PROPS = {
-  color: '#1d2b33',
-  roughness: 0.06,
-  metalness: 0.25,
+  color: '#d7e3ea',
+  roughness: 0.05,
+  metalness: 0.08,
   transparent: true,
-  opacity: 0.62,
-  envMapIntensity: 1.5,
+  opacity: 0.58,
+  envMapIntensity: 2.1,
+  clearcoat: 0.7,
+  clearcoatRoughness: 0.1,
 } as const;
+
+const FRAME_PROPS = { color: '#2a2e33', roughness: 0.38, metalness: 0.62 } as const;
 
 const METAL_PROPS = { color: '#4a4f57', roughness: 0.34, metalness: 0.82 } as const;
 
@@ -71,22 +75,36 @@ function VolumeGlazing({
   const glassW = width - 0.7;
   const mullions = Math.max(1, Math.round(glassW / 1.5));
 
+  const frame = 0.05;
+
   return (
-    <group position={[0, glassY, depth / 2 + 0.015]}>
-      <mesh castShadow>
-        <boxGeometry args={[glassW, glassH, 0.06]} />
-        <meshPhysicalMaterial {...GLASS_PROPS} />
-      </mesh>
-      <mesh position={[0, 0, 0.03]}>
-        <boxGeometry args={[glassW + 0.12, glassH + 0.12, 0.05]} />
-        <meshStandardMaterial color="#2b2f34" roughness={0.42} metalness={0.55} />
-      </mesh>
-      {Array.from({ length: mullions - 1 }).map((_, idx) => (
-        <mesh key={idx} position={[-glassW / 2 + (glassW / mullions) * (idx + 1), 0, 0.05]}>
-          <boxGeometry args={[0.06, glassH, 0.06]} />
-          <meshStandardMaterial color="#2b2f34" roughness={0.42} metalness={0.55} />
+    <group position={[0, glassY, depth / 2 + 0.03]}>
+      {[-1, 1].map((side) => (
+        <mesh key={`v${side}`} position={[side * (glassW / 2 + frame / 2), 0, 0]} castShadow>
+          <boxGeometry args={[frame, glassH + frame * 2, 0.05]} />
+          <meshStandardMaterial {...FRAME_PROPS} />
         </mesh>
       ))}
+      {[-1, 1].map((side) => (
+        <mesh key={`h${side}`} position={[0, side * (glassH / 2 + frame / 2), 0]} castShadow>
+          <boxGeometry args={[glassW, frame, 0.05]} />
+          <meshStandardMaterial {...FRAME_PROPS} />
+        </mesh>
+      ))}
+      {Array.from({ length: mullions - 1 }).map((_, idx) => (
+        <mesh
+          key={idx}
+          position={[-glassW / 2 + (glassW / mullions) * (idx + 1), 0, 0.012]}
+          castShadow
+        >
+          <boxGeometry args={[0.028, glassH, 0.035]} />
+          <meshStandardMaterial {...FRAME_PROPS} />
+        </mesh>
+      ))}
+      <mesh position={[0, 0, -0.012]}>
+        <planeGeometry args={[glassW, glassH]} />
+        <meshPhysicalMaterial {...GLASS_PROPS} />
+      </mesh>
     </group>
   );
 }
@@ -174,7 +192,19 @@ function BlockVolume({
       </mesh>
 
       {volume.glazing && volume.glazing !== 'none' && (
-        <VolumeGlazing width={w} height={h} depth={d} mode={volume.glazing} />
+        <>
+          <VolumeGlazing width={w} height={h} depth={d} mode={volume.glazing} />
+          {volume.offset[0] > 1.5 && (
+            <group rotation={[0, Math.PI / 2, 0]}>
+              <VolumeGlazing width={d} height={h} depth={w} mode="strip" />
+            </group>
+          )}
+          {volume.offset[0] < -1.5 && (
+            <group rotation={[0, -Math.PI / 2, 0]}>
+              <VolumeGlazing width={d} height={h} depth={w} mode="strip" />
+            </group>
+          )}
+        </>
       )}
 
       {volume.roof === 'flat' && (
@@ -371,7 +401,7 @@ function PergolaVolume({
   );
 }
 
-const SHRUB_TONES = ['#4d7a3a', '#5d8c46', '#3f6b31'];
+const SHRUB_TONES = ['#3e5640', '#4a6350', '#314536'];
 
 function PlanterVolume({
   volume,
@@ -403,14 +433,10 @@ function PlanterVolume({
       </mesh>
 
       {plants.map((plant, idx) => (
-        <group key={idx} position={[plant.x, h + plant.r * 0.6, plant.z]}>
-          <mesh castShadow>
-            <icosahedronGeometry args={[plant.r, 1]} />
-            <meshStandardMaterial color={plant.tone} roughness={0.9} flatShading />
-          </mesh>
-          <mesh position={[plant.r * 0.5, plant.r * 0.35, plant.r * 0.3]} castShadow>
-            <icosahedronGeometry args={[plant.r * 0.62, 0]} />
-            <meshStandardMaterial color={plant.tone} roughness={0.9} flatShading />
+        <group key={idx} position={[plant.x, h + plant.r * 0.45, plant.z]}>
+          <mesh castShadow scale={[1, 0.72, 1]}>
+            <sphereGeometry args={[plant.r, 12, 10]} />
+            <meshStandardMaterial color={plant.tone} roughness={0.92} />
           </mesh>
         </group>
       ))}

@@ -39,6 +39,7 @@ pub struct Config {
     pub frontend_origin: String,
     pub password_reset_expires_in_secs: u64,
     pub session_cleanup_interval_secs: u64,
+    pub lead_notify_email: Option<String>,
     pub is_production: bool,
     pub trust_proxy: bool,
     pub smtp: SmtpSettings,
@@ -85,6 +86,7 @@ impl fmt::Debug for Config {
             .field("smtp_username", &self.smtp.username)
             .field("smtp_password", &"[redacted]")
             .field("smtp_from", &self.smtp.from)
+            .field("lead_notify_email", &self.lead_notify_email)
             .finish()
     }
 }
@@ -221,6 +223,7 @@ impl Config {
             frontend_origin,
             password_reset_expires_in_secs,
             session_cleanup_interval_secs,
+            lead_notify_email: optional_env("LEAD_NOTIFY_EMAIL"),
             is_production: is_production(),
             trust_proxy: crate::rate_limit::trust_proxy_enabled(),
             smtp,

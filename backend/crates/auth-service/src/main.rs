@@ -62,6 +62,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         cors_allowed_origin: config.cors_allowed_origin,
         frontend_origin: config.frontend_origin,
         password_reset_expires_in_secs: config.password_reset_expires_in_secs,
+        lead_notify_email: config.lead_notify_email,
         mailer,
     };
 

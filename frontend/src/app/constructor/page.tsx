@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -19,6 +19,10 @@ import { HOUSE_PRESETS, createOpeningsFromPreset } from './housePresets';
 import type { RoofType } from './house/parts/RoofPart';
 import { OpeningsUIOverlay, OpeningItem } from './OpeningsManager';
 import { useAuth } from '@/context/AuthContext';
+import { conceptTitle } from '@/lib/catalog';
+import { buildEstimateText, downloadTextFile } from '@/lib/estimate-document';
+import { decodeSharedHouse, encodeSharedHouse } from '@/lib/share-config';
+import { estimateHousePrice } from '@/lib/estimate-house-price';
 import {
   createProject,
   formatApiError,
@@ -64,6 +68,11 @@ function ConstructorWorkspace() {
   const searchParams = useSearchParams();
   const { user, loading: authLoading } = useAuth();
   const projectId = searchParams.get('project');
+  const presetParam = searchParams.get('preset');
+  const conceptParam = searchParams.get('concept');
+  const configParam = searchParams.get('config');
+  const appliedPresetRef = useRef<string | null>(null);
+  const appliedConfigRef = useRef<string | null>(null);
 
   // По умолчанию все секции аккордеона могут быть свернуты (null)
   const [activeTab, setActiveTab] = useState<'exterior' | 'interior' | 'veranda' | null>(null);
@@ -103,6 +112,7 @@ function ConstructorWorkspace() {
   const [architecturalStyle, setArchitecturalStyle] = useState<string | undefined>();
   const [projectTitle, setProjectTitle] = useState('Мой дом');
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [shareMessage, setShareMessage] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [projectVersion, setProjectVersion] = useState<number | null>(null);
@@ -157,6 +167,74 @@ function ConstructorWorkspace() {
     }
   };
 
+  const applyPreset = (presetId: string) => {
+    const preset = HOUSE_PRESETS.find((item) => item.id === presetId);
+    if (!preset) return;
+
+    const { config } = preset;
+
+    setSelectedPresetId(preset.id);
+    setFloors(config.floors);
+    setHasGarage(config.hasGarage);
+    setGarageCars(config.garageCars);
+    setTextureType(config.textureType);
+    setFoundationType(config.foundationType);
+    setFloorColors(config.floorColors);
+    setVeranda(config.veranda);
+    setRooms(config.rooms);
+    setPartitionMaterial(config.partitionMaterial);
+    setOpenings(createOpeningsFromPreset(config.openings));
+    setRoofType(config.roofType);
+    setFloorTextureTypes(config.floorTextureTypes);
+    setArchitecturalStyle(config.architecturalStyle ?? preset.id);
+
+    if (config.amkPresetId) {
+      const amkPreset = AMK_TEXTURE_PRESETS.find((item) => item.id === config.amkPresetId);
+      if (amkPreset) {
+        setSelectedAmk(amkPreset);
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (projectId || !configParam) {
+      return;
+    }
+
+    const shared = decodeSharedHouse(configParam);
+    if (!shared) {
+      setSaveError('Ссылка с конфигурацией повреждена');
+      return;
+    }
+    if (appliedConfigRef.current === configParam) {
+      return;
+    }
+    appliedConfigRef.current = configParam;
+    applyConfig(shared.config);
+    setProjectTitle(shared.title);
+    setSaveError(null);
+  }, [projectId, configParam]);
+
+  useEffect(() => {
+    if (projectId || configParam || !presetParam) {
+      return;
+    }
+
+    const preset = HOUSE_PRESETS.find((item) => item.id === presetParam);
+    if (!preset) {
+      return;
+    }
+
+    const presetKey = `${presetParam}:${conceptParam ?? ''}`;
+    if (appliedPresetRef.current === presetKey) {
+      return;
+    }
+
+    appliedPresetRef.current = presetKey;
+    applyPreset(preset.id);
+    setProjectTitle(conceptTitle(preset.id, conceptParam) ?? preset.name);
+  }, [projectId, presetParam, conceptParam]);
+
   useEffect(() => {
     if (authLoading) {
       return;
@@ -187,6 +265,16 @@ function ConstructorWorkspace() {
         return;
       }
 
+      if (configParam) {
+        return;
+      }
+
+      if (presetParam && HOUSE_PRESETS.some((item) => item.id === presetParam)) {
+        return;
+      }
+
+      appliedPresetRef.current = null;
+
       if (user) {
         const draft = takeConstructorDraft();
         if (draft) {
@@ -203,36 +291,7 @@ function ConstructorWorkspace() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authLoading, projectId, user]);
-
-  const applyPreset = (presetId: string) => {
-    const preset = HOUSE_PRESETS.find((item) => item.id === presetId);
-    if (!preset) return;
-
-    const { config } = preset;
-
-    setSelectedPresetId(preset.id);
-    setFloors(config.floors);
-    setHasGarage(config.hasGarage);
-    setGarageCars(config.garageCars);
-    setTextureType(config.textureType);
-    setFoundationType(config.foundationType);
-    setFloorColors(config.floorColors);
-    setVeranda(config.veranda);
-    setRooms(config.rooms);
-    setPartitionMaterial(config.partitionMaterial);
-    setOpenings(createOpeningsFromPreset(config.openings));
-    setRoofType(config.roofType);
-    setFloorTextureTypes(config.floorTextureTypes);
-    setArchitecturalStyle(config.architecturalStyle ?? preset.id);
-
-    if (config.amkPresetId) {
-      const amkPreset = AMK_TEXTURE_PRESETS.find((item) => item.id === config.amkPresetId);
-      if (amkPreset) {
-        setSelectedAmk(amkPreset);
-      }
-    }
-  };
+  }, [authLoading, projectId, user, presetParam, conceptParam, configParam]);
 
   // Функция переключения секции с возможностью сворачивания
   const toggleTab = (tab: 'exterior' | 'interior' | 'veranda') => {
@@ -250,15 +309,45 @@ function ConstructorWorkspace() {
     setFloorColors(Array(5).fill(preset.colors[0]));
   };
 
-  const handleShare = () => {
-    if (navigator.share) {
-      navigator.share({
-        title: 'Конфигурация дома',
-        url: window.location.href,
-      }).catch(() => {});
+  const handleShare = async () => {
+    const url = new URL(window.location.href);
+    const title = projectTitle.trim() || 'Мой дом';
+    if (projectId) {
+      url.searchParams.set('project', projectId);
+      url.searchParams.delete('config');
     } else {
-      navigator.clipboard.writeText(window.location.href);
-      alert('Ссылка на конфигурацию скопирована');
+      const encoded = encodeSharedHouse(title, collectConfig());
+      appliedConfigRef.current = encoded;
+      url.searchParams.delete('project');
+      url.searchParams.delete('preset');
+      url.searchParams.delete('concept');
+      url.searchParams.set('config', encoded);
+    }
+    const shareUrl = url.toString();
+    if (!projectId) {
+      router.replace(`${url.pathname}${url.search}`, { scroll: false });
+    }
+
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: projectTitle, url: shareUrl });
+        setShareMessage('Ссылка отправлена');
+        setSaveError(null);
+        return;
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        return;
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setShareMessage(projectId ? 'Ссылка на сохранённый проект скопирована' : 'Ссылка на эту конфигурацию скопирована');
+      setSaveError(null);
+    } catch {
+      setShareMessage(null);
+      setSaveError('Не удалось скопировать ссылку');
     }
   };
 
@@ -298,28 +387,26 @@ function ConstructorWorkspace() {
     }
   };
 
-  const totalPrice = useMemo(() => {
-    let base = floors * 4200000;
-    if (foundationType === 'monolith') base += 1500000;
-    if (foundationType === 'pile') base += 800000;
-    if (foundationType === 'tape') base += 1100000;
+  const totalPrice = useMemo(() => estimateHousePrice({
+    floors,
+    foundationType,
+    rooms,
+    partitionMaterial,
+    hasGarage,
+    garageCars,
+    veranda,
+    openingsCount: openings.length,
+  }), [floors, foundationType, rooms, partitionMaterial, hasGarage, garageCars, veranda, openings]);
 
-    base += rooms * 180000;
-    if (partitionMaterial === 'brick') base += 120000;
-    if (partitionMaterial === 'gasblock') base += 80000;
-
-    if (hasGarage) {
-      base += 900000 + garageCars * 350000;
-    }
-
-    if (veranda.hasVeranda) {
-      base += 450000 + Math.floor(veranda.width * veranda.length * 80000);
-    }
-
-    base += openings.length * 45000;
-
-    return base;
-  }, [floors, foundationType, rooms, partitionMaterial, hasGarage, garageCars, veranda, openings]);
+  const handleDownloadEstimate = () => {
+    const safeTitle = projectTitle.trim() || 'Мой дом';
+    downloadTextFile(
+      'smeta-aura.txt',
+      buildEstimateText(safeTitle, collectConfig()),
+    );
+    setShareMessage('Файл сметы скачан');
+    setSaveError(null);
+  };
 
   return (
     <div className={styles.pageWrapper}>
@@ -732,7 +819,7 @@ function ConstructorWorkspace() {
 
           <div className={styles.actionGrid}>
             <div className={styles.secondaryRow}>
-              <button className={styles.btnSecondary} onClick={handleShare}>
+              <button className={styles.btnSecondary} onClick={() => void handleShare()}>
                 <Share2 size={14} />
                 <span>ПОДЕЛИТЬСЯ</span>
               </button>
@@ -741,15 +828,15 @@ function ConstructorWorkspace() {
                 <span>{saving ? 'СОХРАНЯЕМ...' : 'СОХРАНИТЬ'}</span>
               </button>
             </div>
-            {(saveMessage || saveError) && (
+            {(saveError || shareMessage || saveMessage) && (
               <p className={saveError ? styles.saveError : styles.saveStatus}>
-                {saveError ?? saveMessage}
+                {saveError ?? shareMessage ?? saveMessage}
               </p>
             )}
 
             <button 
               className={styles.btnPrimary} 
-              onClick={() => alert('Смета сформирована')}
+              onClick={handleDownloadEstimate}
             >
               <Download size={15} />
               <span>СКАЧАТЬ СМЕТУ</span>

@@ -1,0 +1,138 @@
+@import '../../styles/variables.scss';
+
+$font-luxury-serif: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+$font-luxury-sans: var(--font-sans), -apple-system, BlinkMacSystemFont, sans-serif;
+
+.page {
+  min-height: 100vh;
+  background: #050608;
+  color: #e2e8f0;
+  padding: 140px 48px 120px;
+}
+
+.inner {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.kicker {
+  display: block;
+  margin-bottom: 16px;
+  font-family: $font-luxury-sans;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.title {
+  max-width: 860px;
+  margin-bottom: 28px;
+  font-family: $font-luxury-serif;
+  font-size: clamp(2.8rem, 6vw, 5rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.titleAccent {
+  font-style: italic;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.lead {
+  max-width: 720px;
+  margin-bottom: 72px;
+  font-family: $font-luxury-sans;
+  font-size: 1.05rem;
+  font-weight: 300;
+  line-height: 1.8;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin-bottom: 72px;
+}
+
+.card {
+  padding: 32px 28px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  background: rgba(14, 16, 21, 0.6);
+
+  span {
+    display: block;
+    margin-bottom: 18px;
+    font-family: $font-luxury-serif;
+    font-size: 1.6rem;
+    font-style: italic;
+    color: rgba(255, 255, 255, 0.35);
+  }
+
+  h2 {
+    margin-bottom: 12px;
+    font-family: $font-luxury-serif;
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: #fff;
+  }
+
+  p {
+    font-family: $font-luxury-sans;
+    font-size: 0.92rem;
+    font-weight: 300;
+    line-height: 1.7;
+    color: rgba(255, 255, 255, 0.55);
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 28px;
+  border-radius: 100px;
+  font-family: $font-luxury-sans;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.primary {
+  background: #fff;
+  color: #050608;
+}
+
+.secondary {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+
+@media (max-width: 900px) {
+  .page {
+    padding: 120px 24px 80px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}

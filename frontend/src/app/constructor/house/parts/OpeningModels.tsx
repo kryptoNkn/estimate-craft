@@ -15,14 +15,14 @@ interface OpeningModelProps {
 }
 
 const GLASS = {
-  color: '#cfe4f7',
+  color: '#e4eef4',
   transparent: true,
-  opacity: 0.3,
-  roughness: 0.02,
-  transmission: 0.94,
-  ior: 1.52,
-  thickness: 0.05,
-  reflectivity: 0.9,
+  opacity: 0.5,
+  roughness: 0.04,
+  metalness: 0.06,
+  envMapIntensity: 2.2,
+  clearcoat: 0.85,
+  clearcoatRoughness: 0.08,
 } as const;
 
 export function OpeningModel({
@@ -197,7 +197,7 @@ function PanoramicSash({ size, accent }: { size: Size; accent: string }) {
 
       <mesh position={[0, 0, 0.015]}>
         <planeGeometry args={[size.width - 0.11, size.height - 0.11]} />
-        <meshPhysicalMaterial {...GLASS} opacity={0.26} />
+        <meshPhysicalMaterial {...GLASS} />
       </mesh>
 
       <mesh position={[0, -size.height / 2 - 0.02, 0.07]} castShadow>
@@ -214,7 +214,7 @@ function GlassLeaf({ size, accent }: { size: Size; accent: string }) {
       <FrameRing width={size.width} height={size.height} band={0.055} depth={0.08} color={accent} />
       <mesh position={[0, 0, 0.015]}>
         <planeGeometry args={[size.width - 0.12, size.height - 0.12]} />
-        <meshPhysicalMaterial {...GLASS} opacity={0.24} />
+        <meshPhysicalMaterial {...GLASS} />
       </mesh>
 
       {/* Вертикальная ручка-штанга */}

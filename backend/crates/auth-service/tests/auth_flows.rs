@@ -119,6 +119,20 @@ async fn ensure_schema(pool: &PgPool) {
     .execute(pool)
     .await
     .expect("projects.version");
+
+    sqlx::query(
+        r#"
+        CREATE TABLE IF NOT EXISTS consultation_requests (
+            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+            name TEXT NOT NULL,
+            phone TEXT NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+        "#,
+    )
+    .execute(pool)
+    .await
+    .expect("consultation_requests");
 }
 
 fn test_state(db: PgPool) -> AppState {
@@ -136,6 +150,7 @@ fn test_state_with_mailer(db: PgPool, mailer: auth_service::services::mail::Mail
         cors_allowed_origin: "http://localhost:3000".into(),
         frontend_origin: "http://localhost:3000".into(),
         password_reset_expires_in_secs: 3600,
+        lead_notify_email: None,
         mailer,
     }
 }
@@ -792,4 +807,48 @@ async fn project_list_paginates_and_filters_by_title() {
     assert_eq!(status, StatusCode::OK, "{search}");
     assert_eq!(search["total"], 2);
     assert_eq!(search["items"].as_array().unwrap().len(), 2);
+}
+
+#[tokio::test]
+async fn consultation_request_is_stored() {
+    let pool = test_pool().await;
+    let app = create_app_without_rate_limit(test_state(pool.clone()));
+
+    let (status, body) = send(
+        &app,
+        request(
+            "POST",
+            "/api/v1/consultations",
+            Some(json!({
+                "name": "  Анна  Иванова ",
+                "phone": "8 (999) 123-45-67"
+            })),
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::CREATED, "{body}");
+    let id = body["id"].as_str().expect("id");
+
+    let stored: (String, String) = sqlx::query_as(
+        "SELECT name, phone FROM consultation_requests WHERE id = $1",
+    )
+    .bind(Uuid::parse_str(id).expect("uuid"))
+    .fetch_one(&pool)
+    .await
+    .expect("stored consultation");
+    assert_eq!(stored.0, "Анна Иванова");
+    assert_eq!(stored.1, "+79991234567");
+
+    let (status, body) = send(
+        &app,
+        request(
+            "POST",
+            "/api/v1/consultations",
+            Some(json!({ "name": "А", "phone": "123" })),
+            None,
+        ),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{body}");
 }

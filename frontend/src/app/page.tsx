@@ -1,12 +1,21 @@
 'use client';
 
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import Link from 'next/link';
 import { motion, useMotionValue, useSpring } from 'framer-motion';
 import { 
   ArrowUpRight, Box, ArrowRight
 } from 'lucide-react';
 import styles from './page.module.scss';
+import { createConsultation, formatApiError } from '@/lib/api';
+import { isCompleteRuPhone, maskRuPhone } from '@/lib/phone';
+import {
+  SIGNATURE_PROJECTS,
+  constructorHref,
+  findPreset,
+  projectFacts,
+  presetPriceLabel,
+} from '@/lib/catalog';
 
 const fadeInUp = {
   hidden: { opacity: 0, y: 30 },
@@ -23,6 +32,11 @@ const fadeInUp = {
 
 export default function HomePage(): React.JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [consultName, setConsultName] = useState('');
+  const [consultPhone, setConsultPhone] = useState('');
+  const [consultError, setConsultError] = useState<string | null>(null);
+  const [consultSentPhone, setConsultSentPhone] = useState<string | null>(null);
+  const [consultSending, setConsultSending] = useState(false);
 
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
@@ -30,6 +44,30 @@ export default function HomePage(): React.JSX.Element {
   const springConfig = { damping: 25, stiffness: 120 };
   const glowX = useSpring(mouseX, springConfig);
   const glowY = useSpring(mouseY, springConfig);
+
+  const handleConsult = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const name = consultName.trim().replace(/\s+/g, ' ');
+    if (name.length < 2) {
+      setConsultError('Укажите имя');
+      return;
+    }
+    if (!isCompleteRuPhone(consultPhone)) {
+      setConsultError('Укажите телефон полностью');
+      return;
+    }
+
+    setConsultSending(true);
+    setConsultError(null);
+    try {
+      await createConsultation(name, consultPhone);
+      setConsultSentPhone(consultPhone);
+    } catch (error) {
+      setConsultError(formatApiError(error, 'Не удалось отправить заявку. Попробуйте ещё раз.'));
+    } finally {
+      setConsultSending(false);
+    }
+  };
 
   const handleMouseMove = (e: React.MouseEvent) => {
     if (!containerRef.current) return;
@@ -84,7 +122,7 @@ export default function HomePage(): React.JSX.Element {
                 <Box size={16} />
               </div>
               <div className={styles.brandText}>
-                AURA <span>ARCHITECTURE & LAB</span>
+                AURA <span>ARCH</span>
               </div>
             </div>
           </motion.div>
@@ -126,7 +164,7 @@ export default function HomePage(): React.JSX.Element {
         </div>
         <div className={styles.metricBox}>
           <span className={styles.num}>45 Дней</span>
-          <span className={styles.label}>Средний срок 3D BIM модели</span>
+          <span className={styles.label}>Средний срок 3D-модели</span>
         </div>
         <div className={styles.metricBox}>
           <span className={styles.num}>100%</span>
@@ -148,55 +186,45 @@ export default function HomePage(): React.JSX.Element {
         </div>
 
         <div className={styles.projectsGrid}>
-          <div className={styles.projectCard}>
-            <div 
-              className={styles.cardVisual} 
-              style={{ backgroundImage: `url('https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80')` }}
-            >
-              <span className={styles.badgeArea}>320 m²</span>
-            </div>
-            <div className={styles.cardInfo}>
-              <h3 className={styles.pName}>Вилла «Monomark 01»</h3>
-              <div className={styles.pMeta}>
-                <span>2 Этажа</span>
-                <span>•</span>
-                <span>AMK Фасад</span>
-                <span>•</span>
-                <span>Панорамное остекление</span>
-              </div>
-              <div className={styles.pPriceRow}>
-                <span className={styles.price}>от 24 500 000 ₽</span>
-                <Link href="/constructor" className={styles.openBtn}>
-                  <ArrowUpRight size={18} />
-                </Link>
-              </div>
-            </div>
-          </div>
+          {SIGNATURE_PROJECTS.map((project) => {
+            const preset = findPreset(project.presetId);
+            if (!preset) {
+              return null;
+            }
+            const facts = projectFacts(preset);
 
-          <div className={styles.projectCard}>
-            <div 
-              className={styles.cardVisual} 
-              style={{ backgroundImage: `url('https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=80')` }}
-            >
-              <span className={styles.badgeArea}>480 m²</span>
-            </div>
-            <div className={styles.cardInfo}>
-              <h3 className={styles.pName}>Резиденция «Aura Cliff»</h3>
-              <div className={styles.pMeta}>
-                <span>3 Этажа</span>
-                <span>•</span>
-                <span>Клинкерный кирпич</span>
-                <span>•</span>
-                <span>SPA-комплекс</span>
-              </div>
-              <div className={styles.pPriceRow}>
-                <span className={styles.price}>от 42 000 000 ₽</span>
-                <Link href="/constructor" className={styles.openBtn}>
-                  <ArrowUpRight size={18} />
-                </Link>
-              </div>
-            </div>
-          </div>
+            return (
+              <Link
+                key={project.slug}
+                href={constructorHref(project.presetId, project.slug)}
+                className={styles.projectCard}
+              >
+                <div
+                  className={styles.cardVisual}
+                  style={{ backgroundImage: `url('${project.image}')` }}
+                >
+                  <span className={styles.badgeArea}>{facts[0]}</span>
+                </div>
+                <div className={styles.cardInfo}>
+                  <h3 className={styles.pName}>{project.name}</h3>
+                  <div className={styles.pMeta}>
+                    {facts.map((fact, index) => (
+                      <span key={fact}>
+                        {index > 0 ? '· ' : ''}
+                        {fact}
+                      </span>
+                    ))}
+                  </div>
+                  <div className={styles.pPriceRow}>
+                    <span className={styles.price}>{presetPriceLabel(preset)}</span>
+                    <span className={styles.openBtn}>
+                      <ArrowUpRight size={18} />
+                    </span>
+                  </div>
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </section>
 
@@ -223,10 +251,10 @@ export default function HomePage(): React.JSX.Element {
       <span className={styles.stepNum}>02</span>
       <div className={styles.stepTitle}>
         <span className={styles.stepTag}>STEP // 02</span>
-        BIM Расчет
+        Смета
       </div>
       <p className={styles.stepText}>
-        Автоматический расчет нагрузки, точной сметы и спецификаций материалов.
+        Конструктор считает стоимость по этажам, фундаменту, комнатам, гаражу, террасе и проёмам. Файл сметы можно скачать.
       </p>
     </div>
 
@@ -268,24 +296,59 @@ export default function HomePage(): React.JSX.Element {
         <span className={styles.accent}>ваш проект?</span>
       </h3>
       <p>
-        Оставьте заявку на разбор и расчет стоимости объекта напрямую с главным архитектором бюро.
+        Оставьте имя и телефон. Заявка сохранится в бюро, и по этому номеру можно перезвонить.
       </p>
     </div>
 
     {/* Правая колонка: Инпуты и кнопка */}
-    <form className={styles.consultForm} onSubmit={(e) => e.preventDefault()}>
+    {consultSentPhone ? (
+      <div className={`${styles.consultForm} ${styles.consultSuccess}`}>
+        <p>Заявка принята. Мы сохранили номер {consultSentPhone}. Можно отправить ещё одну, если номер другой.</p>
+        <button
+          type="button"
+          className={styles.submitBtn}
+          onClick={() => {
+            setConsultSentPhone(null);
+            setConsultName('');
+            setConsultPhone('');
+          }}
+        >
+          <span>Новая заявка</span>
+        </button>
+      </div>
+    ) : (
+    <form className={styles.consultForm} onSubmit={(event) => void handleConsult(event)}>
       <div className={styles.inputGroup}>
-        <input type="text" placeholder="Ваше имя" required />
+        <input
+          type="text"
+          name="name"
+          placeholder="Ваше имя"
+          autoComplete="name"
+          value={consultName}
+          onChange={(event) => setConsultName(event.target.value)}
+          required
+        />
         <span className={styles.lineFocus} />
       </div>
 
       <div className={styles.inputGroup}>
-        <input type="tel" placeholder="+7 (___) ___-__-__" required />
+        <input
+          type="tel"
+          name="phone"
+          inputMode="tel"
+          autoComplete="tel"
+          placeholder="+7 (___) ___-__-__"
+          value={consultPhone}
+          onChange={(event) => setConsultPhone(maskRuPhone(event.target.value))}
+          required
+        />
         <span className={styles.lineFocus} />
       </div>
 
-      <button type="submit" className={styles.submitBtn}>
-        <span>Запросить консультацию</span>
+      {consultError && <p className={styles.consultError}>{consultError}</p>}
+
+      <button type="submit" className={styles.submitBtn} disabled={consultSending}>
+        <span>{consultSending ? 'Отправляем' : 'Запросить консультацию'}</span>
         <div className={styles.btnIconCircle}>
           <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M1 13L13 1M13 1H3M13 1V11" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
@@ -293,6 +356,7 @@ export default function HomePage(): React.JSX.Element {
         </div>
       </button>
     </form>
+    )}
   </div>
 </section>
     </div>

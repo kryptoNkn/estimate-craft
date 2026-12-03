@@ -1,7 +1,8 @@
 import '../styles/globals.scss';
 import Topbar from './Topbar/Topbar';
+import SiteFooter from './SiteFooter/SiteFooter';
 import Providers from '@/components/Providers';
-import { Playfair_Display, Plus_Jakarta_Sans } from 'next/font/google';
+import { Montserrat, Playfair_Display } from 'next/font/google';
 
 const playfair = Playfair_Display({
   subsets: ['latin', 'cyrillic'],
@@ -9,15 +10,15 @@ const playfair = Playfair_Display({
   display: 'swap',
 });
 
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ['latin', 'latin-ext'],
+const montserrat = Montserrat({
+  subsets: ['latin', 'cyrillic'],
   variable: '--font-sans',
   display: 'swap',
 });
 
 export const metadata = {
-  title: 'AURA DEVELOPMENT — Премиальная недвижимость',
-  description: '3D Конфигуратор материалов для вилл и коттеджей',
+  title: 'AURA ARCH — Архитектура и 3D-конструктор',
+  description: '3D-конфигуратор фасадов, этажности и материалов для домов бюро AURA ARCH',
 };
 
 export default function RootLayout({
@@ -26,11 +27,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="ru" className={`${playfair.variable} ${jakarta.variable}`}>
+    <html lang="ru" className={`${playfair.variable} ${montserrat.variable}`}>
       <body>
         <Providers>
           <Topbar />
           <main>{children}</main>
+          <SiteFooter />
         </Providers>
       </body>
     </html>

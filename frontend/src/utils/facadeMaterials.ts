@@ -100,7 +100,7 @@ export function createFacadeTexture(
         const randVal = pseudoRandom(wrappedX + 101, wrappedY + 503);
 
         // Градация оттенка кирпича для меланж-эффекта
-        const brickColor = blendColors(primaryColor, activeSecondary, randVal);
+        const brickColor = blendColors(primaryColor, activeSecondary, 0.12 + randVal * 0.28);
 
         const bx = x + jointGap / 2;
         const by = y + jointGap / 2;
@@ -130,15 +130,17 @@ export function createFacadeTexture(
       drawBump(x + 2, 0, plankW - 5, size);
     }
   } else if (type === 'stucco') {
-    for (let y = 0; y < size; y += 24) {
-      for (let x = 0; x < size; x += 24) {
-        const randVal = pseudoRandom(x, y);
-        ctx.fillStyle = blendColors(primaryColor, activeSecondary, randVal * 0.12);
-        ctx.fillRect(x, y, 24, 24);
-        const roughVal = Math.round((0.78 + randVal * 0.12) * 255);
-        roughCtx.fillStyle = `rgb(${roughVal}, ${roughVal}, ${roughVal})`;
-        roughCtx.fillRect(x, y, 24, 24);
-      }
+    ctx.fillStyle = primaryColor;
+    ctx.fillRect(0, 0, size, size);
+    roughCtx.fillStyle = '#c8c8c8';
+    roughCtx.fillRect(0, 0, size, size);
+
+    for (let i = 0; i < 14000; i += 1) {
+      const x = Math.floor(pseudoRandom(i, 3) * size);
+      const y = Math.floor(pseudoRandom(i, 9) * size);
+      const grain = pseudoRandom(x, y);
+      ctx.fillStyle = blendColors(primaryColor, activeSecondary, grain * 0.16);
+      ctx.fillRect(x, y, 2, 2);
     }
   } else {
     ctx.fillStyle = primaryColor;

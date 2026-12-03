@@ -17,5 +17,6 @@ pub struct AppState {
     pub cors_allowed_origin: String,
     pub frontend_origin: String,
     pub password_reset_expires_in_secs: u64,
+    pub lead_notify_email: Option<String>,
     pub mailer: Mailer,
 }

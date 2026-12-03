@@ -1,6 +1,6 @@
 @import '../../styles/variables.scss';
 
-$font-luxury-sans: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+$font-luxury-sans: var(--font-sans), -apple-system, BlinkMacSystemFont, sans-serif;
 $font-luxury-serif: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
 
 .popup {

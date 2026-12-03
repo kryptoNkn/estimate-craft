@@ -146,4 +146,50 @@ impl Mailer {
             }
         }
     }
+
+    pub async fn send_consultation(
+        &self,
+        to_email: &str,
+        name: &str,
+        phone: &str,
+    ) -> Result<(), AppError> {
+        let subject = "Заявка на консультацию";
+        let body = format!("Новая заявка с сайта.\n\nИмя: {name}\nТелефон: {phone}\n");
+
+        match &self.inner {
+            MailerInner::Log => {
+                tracing::info!(to = to_email, name, phone, "consultation notification");
+                Ok(())
+            }
+            MailerInner::Capture(inbox) => {
+                if let Ok(mut guard) = inbox.lock() {
+                    guard.push(OutboundEmail {
+                        to: to_email.to_string(),
+                        subject: subject.to_string(),
+                        body,
+                    });
+                }
+                Ok(())
+            }
+            MailerInner::Smtp { transport, from } => {
+                let to = to_email.parse::<Mailbox>().map_err(|_| AppError::Internal)?;
+                let message = Message::builder()
+                    .from(from.clone())
+                    .to(to)
+                    .subject(subject)
+                    .body(body)
+                    .map_err(|_| {
+                        tracing::error!("failed to build consultation email");
+                        AppError::Internal
+                    })?;
+
+                transport.send(message).await.map_err(|err| {
+                    tracing::error!(to = to_email, error = %err, "failed to send consultation email");
+                    AppError::Internal
+                })?;
+
+                Ok(())
+            }
+        }
+    }
 }

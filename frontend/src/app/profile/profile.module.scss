@@ -1,7 +1,7 @@
 @import '../../styles/variables.scss';
 
 /* Импорт высококлассной редакционной типографики */
-$font-luxury-sans: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+$font-luxury-sans: var(--font-sans), -apple-system, BlinkMacSystemFont, sans-serif;
 $font-luxury-serif: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
 
 .container {

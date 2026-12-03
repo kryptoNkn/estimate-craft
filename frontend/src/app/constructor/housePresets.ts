@@ -68,6 +68,8 @@ export const HOUSE_PRESETS: HousePreset[] = [
         { type: 'window', floor: 1, perimeterOffset: 7.0, variant: 'panoramic' },
         { type: 'window', floor: 2, perimeterOffset: 2.5, variant: 'standard' },
         { type: 'window', floor: 2, perimeterOffset: 5.8, variant: 'standard' },
+        { type: 'window', floor: 1, perimeterOffset: 12.2, variant: 'panoramic' },
+        { type: 'window', floor: 2, perimeterOffset: 12.2, variant: 'standard' },
       ]),
     },
   },
