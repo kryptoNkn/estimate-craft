@@ -11,7 +11,7 @@ import { displayName, formatRole, getInitials } from '@/lib/auth-storage';
 import styles from './Topbar.module.scss';
 
 export default function Topbar(): React.JSX.Element {
-  const { user, loading } = useAuth();
+  const { user } = useAuth();
   const [isPopupOpen, setIsPopupOpen] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
@@ -91,7 +91,7 @@ export default function Topbar(): React.JSX.Element {
       </button>
 
       <div className={styles.profileWrapper}>
-        {!loading && user ? (
+        {user ? (
           <>
             <motion.button
               whileTap={{ scale: 0.96 }}
@@ -114,16 +114,14 @@ export default function Topbar(): React.JSX.Element {
             )}
           </>
         ) : (
-          !loading && (
-            <div className={styles.authActions}>
-              <Link href="/auth/login" className={styles.loginLink}>
-                Вход
-              </Link>
-              <Link href="/auth/register" className={styles.registerBtn}>
-                Регистрация
-              </Link>
-            </div>
-          )
+          <div className={styles.authActions}>
+            <Link href="/auth/login" className={styles.loginLink}>
+              Вход
+            </Link>
+            <Link href="/auth/register" className={styles.registerBtn}>
+              Регистрация
+            </Link>
+          </div>
         )}
       </div>
       </div>
@@ -134,6 +132,12 @@ export default function Topbar(): React.JSX.Element {
           <Link href="/catalog" className={pathname === '/catalog' ? styles.active : ''}>Проекты</Link>
           <Link href="/about" className={pathname === '/about' ? styles.active : ''}>О бюро</Link>
           <Link href="/constructor">3D Конструктор</Link>
+          {!user && (
+            <>
+              <Link href="/auth/login">Вход</Link>
+              <Link href="/auth/register">Регистрация</Link>
+            </>
+          )}
         </nav>
       )}
     </header>

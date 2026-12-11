@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import HouseCanvas from './HouseCanvas';
 import { OpeningItem } from './OpeningsManager';
 import { VerandaProps } from './house/VerandaStructure';
@@ -27,15 +27,5 @@ interface HouseCanvasWrapperProps {
 }
 
 export default function HouseCanvasWrapper(props: HouseCanvasWrapperProps) {
-  const [isMounted, setIsMounted] = useState(false);
-
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
-
-  if (!isMounted) {
-    return <div style={{ width: '100%', height: '100%', background: '#0f172a' }} />;
-  }
-
   return <HouseCanvas {...props} />;
 }

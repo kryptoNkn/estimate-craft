@@ -33,106 +33,14 @@ async fn test_pool() -> PgPool {
     let lock = SCHEMA_INIT.get_or_init(|| Mutex::new(false));
     let mut done = lock.lock().await;
     if !*done {
-        ensure_schema(&pool).await;
+        sqlx::migrate!("../../migrations")
+            .run(&pool)
+            .await
+            .expect("apply database migrations");
         *done = true;
     }
 
     pool
-}
-
-async fn ensure_schema(pool: &PgPool) {
-    sqlx::query(
-        "ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0",
-    )
-    .execute(pool)
-    .await
-    .expect("token_version column");
-
-    sqlx::query(
-        r#"
-        CREATE TABLE IF NOT EXISTS refresh_tokens (
-            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-            user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-            token_hash TEXT NOT NULL UNIQUE,
-            expires_at TIMESTAMPTZ NOT NULL,
-            revoked_at TIMESTAMPTZ,
-            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        )
-        "#,
-    )
-    .execute(pool)
-    .await
-    .expect("refresh_tokens");
-
-    sqlx::query("CREATE INDEX IF NOT EXISTS idx_refresh_tokens_user_id ON refresh_tokens (user_id)")
-        .execute(pool)
-        .await
-        .ok();
-
-    sqlx::query(
-        r#"
-        CREATE TABLE IF NOT EXISTS access_token_denylist (
-            jti UUID PRIMARY KEY,
-            expires_at TIMESTAMPTZ NOT NULL
-        )
-        "#,
-    )
-    .execute(pool)
-    .await
-    .expect("denylist");
-
-    sqlx::query(
-        r#"
-        CREATE TABLE IF NOT EXISTS password_reset_tokens (
-            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-            user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-            token_hash TEXT NOT NULL UNIQUE,
-            expires_at TIMESTAMPTZ NOT NULL,
-            used_at TIMESTAMPTZ,
-            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        )
-        "#,
-    )
-    .execute(pool)
-    .await
-    .expect("password_reset_tokens");
-
-    sqlx::query(
-        r#"
-        CREATE TABLE IF NOT EXISTS projects (
-            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-            user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-            title TEXT NOT NULL,
-            config JSONB NOT NULL,
-            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        )
-        "#,
-    )
-    .execute(pool)
-    .await
-    .expect("projects");
-
-    sqlx::query(
-        "ALTER TABLE projects ADD COLUMN IF NOT EXISTS version INTEGER NOT NULL DEFAULT 1",
-    )
-    .execute(pool)
-    .await
-    .expect("projects.version");
-
-    sqlx::query(
-        r#"
-        CREATE TABLE IF NOT EXISTS consultation_requests (
-            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-            name TEXT NOT NULL,
-            phone TEXT NOT NULL,
-            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        )
-        "#,
-    )
-    .execute(pool)
-    .await
-    .expect("consultation_requests");
 }
 
 fn test_state(db: PgPool) -> AppState {

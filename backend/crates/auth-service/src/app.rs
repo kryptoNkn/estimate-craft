@@ -8,7 +8,11 @@ use axum::{
     routing::get,
 };
 use std::time::Duration;
-use tower_http::{cors::CorsLayer, timeout::TimeoutLayer, trace::TraceLayer};
+use tower_http::{
+    cors::{AllowOrigin, CorsLayer},
+    timeout::TimeoutLayer,
+    trace::TraceLayer,
+};
 use crate::{routes, state::AppState};
 
 /// Зависший клиент не держит воркер дольше этого.
@@ -23,13 +27,18 @@ pub fn create_app_without_rate_limit(state: AppState) -> Router {
 }
 
 fn build_app(state: AppState, rate_limit: bool) -> Router {
-    let cors = CorsLayer::new()
-        .allow_origin(
-            state
-                .cors_allowed_origin
+    let origins: Vec<HeaderValue> = state
+        .cors_allowed_origin
+        .split(',')
+        .map(str::trim)
+        .filter(|origin| !origin.is_empty())
+        .map(|origin| {
+            origin
                 .parse::<HeaderValue>()
-                .expect("CORS_ALLOWED_ORIGIN must be a valid URL"),
-        )
+                .expect("CORS_ALLOWED_ORIGIN must be a comma-separated list of valid URLs")
+        })
+        .collect();
+    let cors = CorsLayer::new().allow_origin(AllowOrigin::list(origins))
         .allow_methods([
             Method::GET,
             Method::POST,

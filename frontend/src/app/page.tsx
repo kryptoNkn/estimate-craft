@@ -17,19 +17,6 @@ import {
   presetPriceLabel,
 } from '@/lib/catalog';
 
-const fadeInUp = {
-  hidden: { opacity: 0, y: 30 },
-  visible: (custom: number) => ({
-    opacity: 1,
-    y: 0,
-    transition: {
-      delay: custom * 0.15,
-      duration: 0.8,
-      ease: [0.16, 1, 0.3, 1] as const,
-    }
-  })
-};
-
 export default function HomePage(): React.JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null);
   const [consultName, setConsultName] = useState('');
@@ -110,13 +97,9 @@ export default function HomePage(): React.JSX.Element {
           style={{ x: glowX, y: glowY }} 
         />
 
-        <motion.div 
-          className={styles.heroContent}
-          initial="hidden"
-          animate="visible"
-        >
+        <motion.div className={styles.heroContent}>
           {/* Текстовое лого 1 в 1 как в Топбаре (без рамки) */}
-          <motion.div variants={fadeInUp} custom={1}>
+          <div>
             <div className={styles.brandTitleText}>
               <div className={styles.logoIcon}>
                 <Box size={16} />
@@ -125,18 +108,18 @@ export default function HomePage(): React.JSX.Element {
                 AURA <span>ARCH</span>
               </div>
             </div>
-          </motion.div>
+          </div>
 
-          <motion.h1 className={styles.heroTitle} variants={fadeInUp} custom={2}>
+          <h1 className={styles.heroTitle}>
             Инженерное проектирование <br />
             и <span className={styles.accent}>Архитектура</span>
-          </motion.h1>
+          </h1>
 
-          <motion.p className={styles.heroSub} variants={fadeInUp} custom={3}>
+          <p className={styles.heroSub}>
             Создаем авторские резиденции премиум-класса с интерактивной 3D-конфигурацией материалов в реальном времени.
-          </motion.p>
+          </p>
 
-          <motion.div className={styles.heroActions} variants={fadeInUp} custom={4}>
+          <div className={styles.heroActions}>
             <Link href="/constructor" className={styles.btnPrimary}>
               <span>3D Конструктор</span>
               <div className={styles.btnIconCircle}>
@@ -148,7 +131,7 @@ export default function HomePage(): React.JSX.Element {
               <Box size={16} className={styles.secIcon} />
               <span>Каталог Проектов</span>
             </Link>
-          </motion.div>
+          </div>
         </motion.div>
       </section>
 

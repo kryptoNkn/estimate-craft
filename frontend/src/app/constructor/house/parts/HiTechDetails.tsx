@@ -20,18 +20,17 @@ export function HiTechDetails({
   if (floors < 2) return null;
 
   const upperBaseY = floorHeight;
-  const roofY = floors * floorHeight;
   const slatCount = Math.max(6, Math.round(width * 1.1));
 
   return (
     <group>
-      {/* Консоль второго этажа — вынос над террасой */}
+      {/* Верхняя плита обрамляет окна консольного этажа. */}
       <mesh
-        position={[0, upperBaseY + floorHeight / 2, depth / 2 + 0.5]}
+        position={[0, upperBaseY + floorHeight - 0.12, depth / 2 + 0.32]}
         castShadow
         receiveShadow
       >
-        <boxGeometry args={[width + 0.6, floorHeight - 0.1, 0.24]} />
+        <boxGeometry args={[width + 0.6, 0.22, 0.78]} />
         <meshStandardMaterial color="#F5F5F0" roughness={0.36} />
       </mesh>
 
@@ -42,7 +41,7 @@ export function HiTechDetails({
       </mesh>
 
       {/* Балкон второго света */}
-      <group position={[0, roofY - 0.2, depth / 2 + 0.62]}>
+      <group position={[0, upperBaseY - 0.055, depth / 2 + 0.8]}>
         <mesh castShadow receiveShadow>
           <boxGeometry args={[width * 0.58, 0.12, 1.5]} />
           <meshStandardMaterial color="#F5F5F0" roughness={0.32} />

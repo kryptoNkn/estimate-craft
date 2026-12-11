@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import type { MassingVolume, VolumeTone } from '../utils/houseMassing';
 import type { RoofCovering } from '@/utils/roofMaterials';
 import { useFacadeMaterial } from './WallWithOpenings';
+import { createWorldUvBox } from '../utils/wallSegments';
 import { RoofPart } from './RoofPart';
 
 export interface MassingPalette {
@@ -14,6 +15,7 @@ export interface MassingPalette {
   accent: string;
   covering: RoofCovering;
   roofColor: string;
+  classicTrim?: string;
   jointColor?: string;
 }
 
@@ -101,12 +103,55 @@ function VolumeGlazing({
           <meshStandardMaterial {...FRAME_PROPS} />
         </mesh>
       ))}
+      <mesh position={[0, 0, -0.022]}>
+        <planeGeometry args={[glassW, glassH]} />
+        <meshStandardMaterial color="#273333" roughness={0.88} />
+      </mesh>
       <mesh position={[0, 0, -0.012]}>
         <planeGeometry args={[glassW, glassH]} />
         <meshPhysicalMaterial {...GLASS_PROPS} />
       </mesh>
     </group>
   );
+}
+
+function WingWindows({ width, height, depth, mode, trim }: {
+  width: number;
+  height: number;
+  depth: number;
+  mode: 'strip' | 'panoramic';
+  trim?: string;
+}) {
+  if (!trim) return <VolumeGlazing width={width} height={height} depth={depth} mode={mode} />;
+
+  const count = Math.max(1, Math.floor(width / 1.8));
+  const bay = width / count;
+  const w = Math.min(1.35, bay - 0.45);
+  const h = Math.min(1.7, height * 0.56);
+  return Array.from({ length: count }, (_, i) => (
+    <group key={i} position={[(i + 0.5) * bay - width / 2, height * 0.54, depth / 2]}>
+      <mesh position={[0, 0, 0.055]} castShadow receiveShadow>
+        <boxGeometry args={[w + 0.16, h + 0.16, 0.12]} />
+        <meshStandardMaterial color={trim} roughness={0.76} />
+      </mesh>
+      <mesh position={[0, 0, 0.118]}>
+        <planeGeometry args={[w, h]} />
+        <meshPhysicalMaterial color="#455858" roughness={0.14} metalness={0.42} clearcoat={1} />
+      </mesh>
+      <mesh position={[0, 0, 0.13]}>
+        <boxGeometry args={[0.045, h, 0.035]} />
+        <meshStandardMaterial color={trim} />
+      </mesh>
+      <mesh position={[0, h * 0.17, 0.135]}>
+        <boxGeometry args={[w, 0.045, 0.035]} />
+        <meshStandardMaterial color={trim} />
+      </mesh>
+      <mesh position={[0, -h / 2 - 0.075, 0.09]} castShadow>
+        <boxGeometry args={[w + 0.28, 0.09, 0.23]} />
+        <meshStandardMaterial color={trim} roughness={0.82} />
+      </mesh>
+    </group>
+  ));
 }
 
 /** Стойки под навесной плитой */
@@ -172,11 +217,14 @@ function SlabColumns({
 function BlockVolume({
   volume,
   palette,
+  groundLevel,
 }: {
+  groundLevel: number;
   volume: MassingVolume;
   palette: MassingPalette;
 }) {
   const [w, h, d] = volume.size;
+  const geometry = useMemo(() => createWorldUvBox(w, h, d, 0, 0), [w, h, d]);
   const material = useFacadeMaterial(
     toneTexture(volume.tone, palette),
     toneColor(volume.tone, palette),
@@ -187,21 +235,23 @@ function BlockVolume({
 
   return (
     <>
-      <mesh position={[0, h / 2, 0]} material={material} castShadow receiveShadow>
-        <boxGeometry args={[w, h, d]} />
+      <mesh position={[0, h / 2, 0]} geometry={geometry} material={material} castShadow receiveShadow />
+      <mesh position={[0, groundLevel / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[w - 0.06, -groundLevel, d - 0.06]} />
+        <meshStandardMaterial color="#78756c" roughness={0.94} />
       </mesh>
 
       {volume.glazing && volume.glazing !== 'none' && (
         <>
-          <VolumeGlazing width={w} height={h} depth={d} mode={volume.glazing} />
+          <WingWindows trim={palette.classicTrim} width={w} height={h} depth={d} mode={volume.glazing} />
           {volume.offset[0] > 1.5 && (
             <group rotation={[0, Math.PI / 2, 0]}>
-              <VolumeGlazing width={d} height={h} depth={w} mode="strip" />
+              <WingWindows trim={palette.classicTrim} width={d} height={h} depth={w} mode="strip" />
             </group>
           )}
           {volume.offset[0] < -1.5 && (
             <group rotation={[0, -Math.PI / 2, 0]}>
-              <VolumeGlazing width={d} height={h} depth={w} mode="strip" />
+              <WingWindows trim={palette.classicTrim} width={d} height={h} depth={w} mode="strip" />
             </group>
           )}
         </>
@@ -229,7 +279,7 @@ function BlockVolume({
           covering={palette.covering}
           color={palette.roofColor}
           accentColor={palette.accent}
-          pitch={volume.roof === 'shed' ? 12 : 26}
+          pitch={Math.tan(((volume.roof === 'shed' ? 12 : 26) * Math.PI) / 180)}
           overhang={0.45}
           gableTextureType={toneTexture(volume.tone, palette)}
           gableColor={toneColor(volume.tone, palette)}
@@ -527,7 +577,7 @@ export function MassingVolumes({ volumes, palette, groundLevel }: MassingVolumes
           position={volume.offset}
           rotation={[0, volume.rotationY ?? 0, 0]}
         >
-          {volume.kind === 'block' && <BlockVolume volume={volume} palette={palette} />}
+          {volume.kind === 'block' && <BlockVolume volume={volume} palette={palette} groundLevel={groundLevel} />}
           {volume.kind === 'tower' && <TowerVolume volume={volume} palette={palette} />}
           {volume.kind === 'stack' && (
             <StackVolume volume={volume} palette={palette} groundLevel={groundLevel} />

@@ -70,7 +70,7 @@ export function createFacadeTexture(
     normCtx.fillStyle = 'rgb(128, 0, 128)';
     normCtx.fillRect(x, y + h - 3, w, 3);
 
-    const roughVal = Math.round((1 - roughness) * 255);
+    const roughVal = Math.round(roughness * 255);
     roughCtx.fillStyle = `rgb(${roughVal}, ${roughVal}, ${roughVal})`;
     roughCtx.fillRect(x, y, w, h);
   };
@@ -122,12 +122,25 @@ export function createFacadeTexture(
       drawBump(0, y, size, rowH - 4);
     }
   } else if (type === 'wood' || type === 'vertical') {
-    const plankW = 52;
+    const plankW = size / 10;
     for (let x = 0; x < size; x += plankW) {
       const randVal = pseudoRandom(x, 17);
       ctx.fillStyle = blendColors(primaryColor, activeSecondary, randVal * 0.22);
       ctx.fillRect(x + 2, 0, plankW - 5, size);
-      drawBump(x + 2, 0, plankW - 5, size);
+      drawBump(x + 2, 0, plankW - 5, size, 0.84);
+      // Продольные волокна замыкаются на границах тайла.
+      ctx.strokeStyle = 'rgba(58, 37, 22, 0.15)';
+      for (let strand = 0; strand < 18; strand += 1) {
+        const base = x + 5 + pseudoRandom(x, strand + 1) * (plankW - 12);
+        const phase = pseudoRandom(strand, x + 2) * Math.PI * 2;
+        ctx.beginPath();
+        for (let step = 0; step <= 16; step += 1) {
+          const u = base + 2.4 * Math.sin(phase + step * Math.PI / 8);
+          if (step === 0) ctx.moveTo(u, 0);
+          else ctx.lineTo(u, (step * size) / 16);
+        }
+        ctx.stroke();
+      }
     }
   } else if (type === 'stucco') {
     ctx.fillStyle = primaryColor;

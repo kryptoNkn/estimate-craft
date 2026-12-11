@@ -103,6 +103,7 @@ export function HouseStructure({
       accent: profile.corniceColor,
       covering: profile.covering,
       roofColor: profile.roofColor,
+      classicTrim: profile.windowTrim === 'classic' ? profile.trimColor : undefined,
       jointColor,
     }),
     [textureType, floorColors, profile, jointColor],

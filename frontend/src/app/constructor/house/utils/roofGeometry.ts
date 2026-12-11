@@ -37,7 +37,6 @@ export function polygonsToGeometry(polygons: Vec3[][], textureWorldSize = 1.4) {
     const edgeA = vec(polygon[1]).sub(origin);
     const edgeB = vec(polygon[2]).sub(origin);
     const normal = new THREE.Vector3().crossVectors(edgeA, edgeB).normalize();
-    if (normal.y < 0) normal.negate();
 
     const tangent = edgeA.clone().normalize();
     const bitangent = new THREE.Vector3().crossVectors(normal, tangent).normalize();
@@ -284,6 +283,12 @@ export function buildShedRoof({ width, depth, pitch, overhang }: RoofParams): Ro
       ],
     ],
     gables: [
+      [
+        [width / 2, 0, -depth / 2],
+        [-width / 2, 0, -depth / 2],
+        [-width / 2, apex, -depth / 2],
+        [width / 2, apex, -depth / 2],
+      ],
       [
         [-width / 2, 0, depth / 2],
         [-width / 2, 0, -depth / 2],

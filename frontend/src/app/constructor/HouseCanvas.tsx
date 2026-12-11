@@ -139,7 +139,7 @@ export default function HouseCanvas({
         <SceneLighting />
 
         <Suspense fallback={null}>
-          <Environment preset="park" environmentIntensity={0.9} />
+          <Environment files="/scene/rooitou_park_1k.hdr" environmentIntensity={0.9} />
           <SceneEnvironment drivewayX={hasGarage ? HOUSE_WIDTH / 2 : 0} />
         </Suspense>
 

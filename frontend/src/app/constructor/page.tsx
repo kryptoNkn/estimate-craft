@@ -1,7 +1,6 @@
 'use client';
 
 import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import dynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useSpring, animated } from '@react-spring/web';
@@ -34,11 +33,7 @@ import {
   takeConstructorDraft,
 } from '@/lib/constructor-draft';
 import type { HouseProjectConfig } from '@/lib/types';
-
-const HouseCanvas = dynamic(() => import('./HouseCanvasWrapper'), { 
-  ssr: false,
-  loading: () => <div className={styles.canvasLoader} />
-});
+import HouseCanvas from './HouseCanvasWrapper';
 
 function AnimatedPrice({ value }: { value: number }) {
   const { number } = useSpring({

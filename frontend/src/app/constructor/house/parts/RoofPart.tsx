@@ -230,7 +230,7 @@ export function RoofPart({
         .map(({ index, length, center, rotationY }) => (
           <mesh
             key={`ridge-${index}`}
-            position={[center[0], center[1] + 0.06, center[2]]}
+            position={[center[0], center[1] - 0.012, center[2]]}
             rotation={[0, rotationY, Math.PI / 2]}
             castShadow
           >
@@ -244,7 +244,12 @@ export function RoofPart({
           </mesh>
         ))}
 
-      {roofType === 'chalet' && <ChaletBeams width={width} depth={depth} shape={shape} />}
+      {(roofType === 'chalet' || roofType === 'gable' || roofType === 'shed') && (
+        <RakeBoards shape={shape} color={accentColor} />
+      )}
+      {roofType === 'chalet' && (
+        <ChaletBeams width={width} depth={depth} pitch={resolvedPitch} overhang={resolvedOverhang} />
+      )}
 
       {hasChimney && (
         <Chimney
@@ -259,41 +264,47 @@ export function RoofPart({
   );
 }
 
-function ChaletBeams({
-  width,
-  depth,
-  shape,
-}: {
+/** Торцевые доски повторяют наклон ската от карниза до конька. */
+function RakeBoards({ shape, color }: { shape: RoofShape; color: string }) {
+  return shape.slopes.map((slope, index) => {
+    const [, eave, ridge] = slope;
+    const dy = ridge[1] - eave[1];
+    const dz = ridge[2] - eave[2];
+    return [-1, 1].map((side) => (
+      <mesh
+        key={`${index}-${side}`}
+        position={[side * Math.abs(eave[0]), (eave[1] + ridge[1]) / 2 - 0.06, (eave[2] + ridge[2]) / 2]}
+        rotation={[-Math.atan(dy / dz), 0, 0]}
+        castShadow receiveShadow
+      >
+        <boxGeometry args={[0.075, 0.15, Math.hypot(dy, dz)]} />
+        <meshStandardMaterial color={color} roughness={0.65} />
+      </mesh>
+    ));
+  });
+}
+
+function ChaletBeams({ width, depth, pitch, overhang }: {
   width: number;
   depth: number;
-  shape: RoofShape;
+  pitch: number;
+  overhang: number;
 }) {
-  const beamCount = Math.max(3, Math.round(width / 1.6));
-
-  return (
-    <group>
-      {Array.from({ length: beamCount }).map((_, index) => {
-        const x = -width / 2 + (index + 0.5) * (width / beamCount);
-        return (
-          <React.Fragment key={index}>
-            <mesh position={[x, -0.05, depth / 2 + 0.4]} castShadow>
-              <boxGeometry args={[0.12, 0.16, 1.5]} />
-              <meshStandardMaterial color="#5B3A21" roughness={0.8} />
-            </mesh>
-            <mesh position={[x, -0.05, -depth / 2 - 0.4]} castShadow>
-              <boxGeometry args={[0.12, 0.16, 1.5]} />
-              <meshStandardMaterial color="#5B3A21" roughness={0.8} />
-            </mesh>
-          </React.Fragment>
-        );
-      })}
-
-      {/* Подконьковая балка на фронтоне */}
-      <mesh position={[0, shape.apex - 0.35, 0]} castShadow>
-        <boxGeometry args={[width + 1.8, 0.18, 0.18]} />
-        <meshStandardMaterial color="#5B3A21" roughness={0.8} />
+  const count = Math.max(3, Math.round(width / 1.4));
+  const run = overhang + 0.12;
+  const center = overhang - run / 2;
+  return Array.from({ length: count }, (_, index) =>
+    [-1, 1].map((side) => (
+      <mesh
+        key={`${index}-${side}`}
+        position={[(index / (count - 1) - 0.5) * (width - 0.3), -center * pitch - 0.13, side * (depth / 2 + center)]}
+        rotation={[side * Math.atan(pitch), 0, 0]}
+        castShadow receiveShadow
+      >
+        <boxGeometry args={[0.14, 0.2, run * Math.hypot(1, pitch)]} />
+        <meshStandardMaterial color="#694932" roughness={0.82} />
       </mesh>
-    </group>
+    )),
   );
 }
 

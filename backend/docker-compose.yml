@@ -40,7 +40,7 @@ services:
       JWT_REFRESH_EXPIRES_IN_SECS: 604800
       PASSWORD_RESET_EXPIRES_IN_SECS: 3600
       SESSION_CLEANUP_INTERVAL_SECS: 3600
-      CORS_ALLOWED_ORIGIN: http://localhost:3000
+      CORS_ALLOWED_ORIGIN: http://localhost:3000,http://127.0.0.1:3000,http://172.22.91.45:3000
       FRONTEND_ORIGIN: http://localhost:3000
       TRUST_PROXY: "false"
       # Без SMTP_HOST ссылка сброса пароля пишется в лог контейнера.

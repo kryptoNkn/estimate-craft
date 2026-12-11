@@ -38,7 +38,7 @@ export function SceneEnvironment({
         turbidity={7}
       />
 
-      <Clouds limit={80}>
+      <Clouds limit={80} texture="/scene/cloud.png">
         <Cloud
           seed={4}
           opacity={0.24}
